@@ -98,7 +98,7 @@ final class ChannelRegistry
 
                 $logger->warning('visual-feedback: an enabled channel reported itself unavailable and was skipped', [
                     'channel' => $key,
-                    'hint' => 'the channel is switched on but its configuration is incomplete — a missing recipient, URL or dependency',
+                    'hint' => 'the channel is switched on but its configuration is incomplete — a missing recipient, URL or dependency, or an address no mail can carry',
                 ]);
             } catch (Throwable $exception) {
                 $logger->error('visual-feedback: a channel could not be constructed and was skipped', [

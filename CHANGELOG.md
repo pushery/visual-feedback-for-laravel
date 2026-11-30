@@ -4,6 +4,14 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.37.1] - 2026-11-30
+
+### 🐛 Fixed
+
+- **The mail channel no longer accepts a report it cannot send.** A recipient or a sender that was no address, such as `reports@`, left the channel available, so a report was accepted and the reporter thanked, and the mail then failed in the worker until its attempts ran out. The channel counts as available only while `mail.to` and the sender the mail goes out from pass the rule the reporter's Reply-To address meets. That sender is `mail.from.address`, or where that one is empty the sender Laravel gives the mailer: the `from` of the mailer's own block in `config/mail.php`, or `MAIL_FROM_ADDRESS`.
+
+  **Upgrade:** nothing while the recipient and the sender are addresses. A mail channel that goes idle after the update logs that it reported itself unavailable, and the cure is a recipient or a sender the check accepts, in `VISUAL_FEEDBACK_MAIL_TO`, in `VISUAL_FEEDBACK_MAIL_FROM_ADDRESS` or as the mailer's sender.
+
 ## [0.37.0] - 2026-11-28
 
 ### ⚠️ Breaking
@@ -1637,7 +1645,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.0...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...HEAD
+[0.37.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.35.0...v0.36.0
 [0.35.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.34.1...v0.35.0

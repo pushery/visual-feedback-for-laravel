@@ -8,6 +8,7 @@ use Illuminate\Contracts\Bus\Dispatcher as Bus;
 use Illuminate\Contracts\Config\Repository as Config;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Translation\Translator;
+use Illuminate\Support\Facades\Validator;
 use Psr\Log\LoggerInterface;
 use Pushery\VisualFeedback\Attachments\AttachmentPolicy;
 use Pushery\VisualFeedback\Channels\Mail\TransportDeliverability;
@@ -17,6 +18,7 @@ use Pushery\VisualFeedback\Jobs\SendReportMail;
 use Pushery\VisualFeedback\Support\Backoff;
 use Pushery\VisualFeedback\Support\ConfiguredLocale;
 use Pushery\VisualFeedback\Support\EnvFlag;
+use Pushery\VisualFeedback\Support\HeaderSafeEmail;
 use Pushery\VisualFeedback\Support\LanguageFallbackLoader;
 
 /**
@@ -61,7 +63,46 @@ final readonly class MailChannel implements ReportChannel
             return false;
         }
 
+        // A recipient or a sender that is no address would be accepted here and refused only when
+        // the worker sends the mail, after the reporter was thanked. So both meet the rule the
+        // reporter's address meets as Reply-To.
+        if (! $this->headsAMail($to) || ! $this->headsAMail($this->sender())) {
+            return false;
+        }
+
         return $this->transportDelivers();
+    }
+
+    /**
+     * The address the report mail goes out from. A mailable leaves an empty sender to its mailer,
+     * and Laravel gives a mailer the `from` of its own block under `mail.mailers` where that block
+     * has one, and `mail.from` otherwise.
+     */
+    private function sender(): ?string
+    {
+        $own = $this->config->get('visual-feedback.mail.from.address');
+
+        if (is_string($own) && $own !== '') {
+            return $own;
+        }
+
+        $mailer = $this->transports->mailer();
+        $block = $mailer === null ? null : $this->config->get("mail.mailers.{$mailer}");
+        $from = is_array($block) && array_key_exists('from', $block) ? $block['from'] : $this->config->get('mail.from');
+        $address = is_array($from) ? ($from['address'] ?? null) : null;
+
+        return is_string($address) && $address !== '' ? $address : null;
+    }
+
+    /**
+     * Whether an address can head the mail: present, and accepted by the header-safe rules. The
+     * validator skips an empty value for a rule that is not implicit, so that is ruled out first.
+     */
+    private function headsAMail(?string $address): bool
+    {
+        return $address !== null
+            && trim($address) !== ''
+            && Validator::make(['address' => $address], ['address' => HeaderSafeEmail::RULES])->passes();
     }
 
     /**
