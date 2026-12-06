@@ -42,6 +42,7 @@ use Pushery\VisualFeedback\Support\CategoryLabels;
 use Pushery\VisualFeedback\Support\ConfiguredLocale;
 use Pushery\VisualFeedback\Support\LanguageFallbackLoader;
 use Pushery\VisualFeedback\Support\PublishedBundle;
+use Pushery\VisualFeedback\Support\RetentionSchedule;
 use Pushery\VisualFeedback\Support\ScriptBundles;
 use Pushery\VisualFeedback\Support\ScriptController;
 use Pushery\VisualFeedback\Support\Settings;
@@ -299,13 +300,16 @@ final class VisualFeedbackServiceProvider extends ServiceProvider
             $this->registerPublishing();
             $this->commands([PruneReports::class, ForgetReporter::class, SweepOrphanAttachments::class]);
 
-            // `php artisan about` carries the state of the published bundle. Forgetting to
-            // republish after an upgrade is the one failure this setup produces, and it was the
-            // only one with no signal — the old copy keeps working and is the previous
-            // release. The closure defers the measurement to the moment somebody asks, and the
-            // console guard keeps it off every web request entirely.
+            // `php artisan about` carries the state of the published bundle and of the two
+            // retention commands. Forgetting to republish after an upgrade, and leaving those
+            // commands out of the scheduler, are the failures this setup produces with no other
+            // signal: the old copy keeps working and is the previous release, and reports and
+            // files nobody prunes stay quietly. The closure defers the measurement to the moment
+            // somebody asks, and the console guard keeps it off every web request entirely.
             AboutCommand::add('Visual Feedback', fn (): array => [
                 'Published bundle' => $this->app->make(PublishedBundle::class)->label(),
+                'Report prune' => $this->app->make(RetentionSchedule::class)->prune(),
+                'Orphan sweep' => $this->app->make(RetentionSchedule::class)->sweep(),
             ]);
         }
     }

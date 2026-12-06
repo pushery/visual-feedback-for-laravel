@@ -75,14 +75,15 @@ final readonly class MailChannel implements ReportChannel
 
     /**
      * The address the report mail goes out from. A mailable leaves an empty sender to its mailer,
-     * and Laravel gives a mailer the `from` of its own block under `mail.mailers` where that block
-     * has one, and `mail.from` otherwise.
+     * empty as `empty()` reads it, so `0` as well as the empty text, and Laravel gives a mailer the
+     * `from` of its own block under `mail.mailers` where that block has one, and `mail.from`
+     * otherwise. The mailer takes that one as it is.
      */
     private function sender(): ?string
     {
         $own = $this->config->get('visual-feedback.mail.from.address');
 
-        if (is_string($own) && $own !== '') {
+        if (is_string($own) && ! in_array($own, ['', '0'], true)) {
             return $own;
         }
 
