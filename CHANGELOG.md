@@ -4,6 +4,20 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.38.0] - 2026-12-06
+
+### ✨ Added
+
+- **`php artisan about` says whether `visual-feedback:prune` and `visual-feedback:sweep-orphans` are scheduled.** The package schedules neither, and an application that leaves them out keeps every stored report past `retention.reports_days` and every attachment file no report references. The Visual Feedback section now has a line for each: `NOT SCHEDULED` when no entry of the scheduler names the command, and for the prune the window, or why nothing is due.
+
+### 🐛 Fixed
+
+- **The mail channel reads a sender of `0` as none, as Laravel's mailable reads it.** With `visual-feedback.mail.from.address` set to `0`, the channel turned itself off, while the mail would have gone out with the sender Laravel gives the mailer, because a mailable skips a sender for which `empty()` is true. The channel now takes that sender instead, `mail.from.address` or the `from` of the mailer's block, and holds it to the same rules as any other.
+
+### 📚 Documentation
+
+- **The installation guide says what a long task that Lighthouse names after `visual-feedback.iife.js` holds.** Lighthouse names a task after the first script it finds in it. On a page with 500 Alpine components, no entry point of either bundle runs for 50 ms or longer, and the guide says how to compare a run without the capture bundle.
+
 ## [0.37.1] - 2026-11-30
 
 ### 🐛 Fixed
@@ -1645,7 +1659,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...HEAD
+[0.38.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.36.0...v0.37.0
 [0.36.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.35.0...v0.36.0
