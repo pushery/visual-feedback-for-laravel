@@ -35,6 +35,7 @@ return [
     'delete' => 'Eliminar',
     'confirm_delete' => 'Eliminar este relatório e os seus anexos? Não podes desfazer.',
     'delete_failed' => 'Não foi possível apagar os ficheiros deste relatório, por isso o relatório fica guardado. Tenta de novo mais tarde.',
+    'deleted' => 'O relatório e os seus anexos foram eliminados.',
     'detail' => 'Detalhe do relatório',
     'untitled' => 'Relatório sem assunto',
     'close' => 'Fechar',

@@ -329,9 +329,11 @@ final readonly class MailChannel implements ReportChannel
      * way, and this lets a host that set `app.locale` deliberately keep it.
      *
      * The tag is checked for the shape of a language tag before the first lookup. It is the
-     * browser's value, the translator turns a locale into a directory and a file name and
-     * `require`s what it finds there, and only `Translator::setLocale()` refuses the characters
-     * that would leave the lang directory, a call this lookup never makes.
+     * browser's value, and the translator turns a locale into a directory and a file name and
+     * `require`s what it finds there. Laravel's file loader refuses the characters that would
+     * leave the lang directory only from 12.70 and 13.34 on, and `Translator::setLocale()`, which
+     * refuses them in every release, is a call this lookup never makes. On the earlier releases
+     * this package supports, the shape check is what keeps the lookup inside the lang directory.
      */
     private function foldToATranslatableLocale(string $tag): ?string
     {

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Pushery\VisualFeedback;
 
 use Composer\InstalledVersions;
+use Illuminate\Contracts\Cache\Factory as CacheFactory;
+use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Foundation\CachesConfiguration;
@@ -21,10 +23,12 @@ use Pushery\VisualFeedback\Abuse\AbuseGateManager;
 use Pushery\VisualFeedback\Abuse\AbuseGateRegistry;
 use Pushery\VisualFeedback\Abuse\BuiltinAbuseGate;
 use Pushery\VisualFeedback\Abuse\TurnstileAbuseGate;
+use Pushery\VisualFeedback\Channels\AttachmentRefcount;
 use Pushery\VisualFeedback\Channels\ChannelRegistry;
 use Pushery\VisualFeedback\Channels\DatabaseChannel;
 use Pushery\VisualFeedback\Channels\MailChannel;
 use Pushery\VisualFeedback\Channels\ReceiptStore;
+use Pushery\VisualFeedback\Channels\TerminalSettleGate;
 use Pushery\VisualFeedback\Channels\WebhookChannel;
 use Pushery\VisualFeedback\Console\ForgetReporter;
 use Pushery\VisualFeedback\Console\PruneReports;
@@ -37,10 +41,12 @@ use Pushery\VisualFeedback\Events\ReportSubmitted;
 use Pushery\VisualFeedback\Listeners\TrackReportSubmission;
 use Pushery\VisualFeedback\Livewire\ReportBrowser;
 use Pushery\VisualFeedback\Livewire\ReportWidget;
+use Pushery\VisualFeedback\Privacy\ErasedReporters;
 use Pushery\VisualFeedback\Reporter\GuardReporterResolver;
 use Pushery\VisualFeedback\Support\CategoryLabels;
 use Pushery\VisualFeedback\Support\ConfiguredLocale;
 use Pushery\VisualFeedback\Support\LanguageFallbackLoader;
+use Pushery\VisualFeedback\Support\PruneExpiredCacheKeys;
 use Pushery\VisualFeedback\Support\PublishedBundle;
 use Pushery\VisualFeedback\Support\RetentionSchedule;
 use Pushery\VisualFeedback\Support\ScriptBundles;
@@ -143,11 +149,10 @@ final class VisualFeedbackServiceProvider extends ServiceProvider
     /**
      * Whether a package is installed at a version this package's WireKit tree can use.
      *
-     * Takes the package name rather than hardcoding it, and that is what makes the not-installed
-     * branch reachable from a test: with the name fixed, every branch below is decided by this
-     * repository's own vendor tree, where WireKit is always present — so the guard clause would
-     * be a line no run can enter, and a line no run can enter is one the 100% floor blocks the
-     * release on. A caller passing a name that is genuinely absent exercises it honestly.
+     * Takes the package name rather than hardcoding it, so the not-installed branch answers for
+     * any package: with the name fixed, every branch below would be decided by the vendor tree
+     * the code runs in, where WireKit is always present. A name that is absent reaches the guard
+     * clause.
      *
      * The `class_exists` check that used to sit here is gone rather than hidden: this package is
      * installed by Composer, so Composer's own runtime class is present by construction. It was
@@ -235,6 +240,16 @@ final class VisualFeedbackServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // The bookkeeping of a delivery and the erasure records live on the store `cache.state_store`
+        // names, or on the default store while it names none, and the pruner reaches that store too.
+        // The key is read when a class is built, and bound first, before anything below builds one.
+        $this->app->when([ReceiptStore::class, TerminalSettleGate::class, AttachmentRefcount::class, ErasedReporters::class])
+            ->needs(CacheRepository::class)
+            ->give(static fn (Application $app): CacheRepository => $app->make(CacheFactory::class)->store($app->make(Settings::class)->stateStore()));
+        $this->app->when(PruneExpiredCacheKeys::class)
+            ->needs('$also')
+            ->give(static fn (Application $app): array => [['store' => $app->make(Settings::class)->stateStore(), 'keys' => ['visual-feedback:']]]);
+
         $this->loadTranslationsFrom(__DIR__.'/../lang', 'visual-feedback');
         // A list, and the order is the whole mechanism: Laravel resolves a namespaced view
         // against these paths in turn, so putting the WireKit directory first makes every view
@@ -304,7 +319,7 @@ final class VisualFeedbackServiceProvider extends ServiceProvider
             // retention commands. Forgetting to republish after an upgrade, and leaving those
             // commands out of the scheduler, are the failures this setup produces with no other
             // signal: the old copy keeps working and is the previous release, and reports and
-            // files nobody prunes stay quietly. The closure defers the measurement to the moment
+            // files nobody prunes pile up. The closure defers the measurement to the moment
             // somebody asks, and the console guard keeps it off every web request entirely.
             AboutCommand::add('Visual Feedback', fn (): array => [
                 'Published bundle' => $this->app->make(PublishedBundle::class)->label(),
@@ -376,9 +391,9 @@ final class VisualFeedbackServiceProvider extends ServiceProvider
      * Recursing is not enough on its own, and this is the half that gets skipped — a list is a value, never a structure. The trap next
      * door is `array_replace_recursive()`, which the framework's own `replaceConfigRecursivelyFrom()`
      * uses: it merges lists by index. A host narrowing this package's shipped `attachments.mimes`
-     * to a shorter set would get the removed types back, and an upload allowlist that quietly
-     * regains entries is a security regression rather than a merge. So recursion stops at any list
-     * on either side, and what the host wrote stands.
+     * to a shorter set would get the removed types back, and an upload allowlist that regains
+     * entries the host removed is a security regression rather than a merge. So recursion stops
+     * at any list on either side, and what the host wrote stands.
      *
      * `array_is_list([])` is true, which is the behavior you want: an empty array is a host saying
      * "none", and descending into it could only re-introduce what it emptied.

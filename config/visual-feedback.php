@@ -377,8 +377,9 @@ return [
 
         // Routes whose path is a credential. Each `*` is one path segment, stored as `{token}`,
         // wherever the route sits in the path (behind a locale or a mount prefix too). The
-        // default covers Laravel's, Laravel UI's and Jetstream's token routes and pushery's magic
-        // links. Add your own application's: [...MetadataSanitizer::TOKEN_PATHS, 'invite/*'].
+        // default covers Laravel's, Laravel UI's and Jetstream's token routes and the magic links
+        // of pushery/email-magic-link-for-laravel. Add your own application's:
+        // [...MetadataSanitizer::TOKEN_PATHS, 'invite/*'].
         'url_token_paths' => MetadataSanitizer::TOKEN_PATHS,
     ],
 
@@ -835,6 +836,24 @@ return [
         // `false` makes `reports_days` a hard ceiling. An empty value keeps `true`: an empty line
         // must not delete a report no channel has delivered.
         'prune_delivered_only' => EnvSwitch::read(env('VISUAL_FEEDBACK_RETENTION_PRUNE_DELIVERED_ONLY', true), true, 'VISUAL_FEEDBACK_RETENTION_PRUNE_DELIVERED_ONLY'),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Cache
+    |--------------------------------------------------------------------------
+    |
+    | `state_store` names the cache store the bookkeeping of a delivery and the
+    | erasure records live on: the receipt of each channel, the claim that makes
+    | it settle once, the attachment counter, and what `visual-feedback:forget`
+    | erased. Null keeps them on the default store. Name a store of its own that
+    | keeps its entries and that a `cache:clear` of the default store does not
+    | reach: not the table, the Redis database or the directory the default
+    | store uses.
+    |
+    */
+    'cache' => [
+        'state_store' => env('VISUAL_FEEDBACK_STATE_STORE'),
     ],
 
     /*

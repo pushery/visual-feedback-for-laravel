@@ -99,6 +99,9 @@ final class ReportBrowser extends Component
     /** The answer tableExists() gave in this request, kept for the rest of it. */
     private ?bool $reportsTableExists = null;
 
+    /** Whether this request deleted a report, so the page puts the focus on the line that says so. */
+    private bool $justDeleted = false;
+
     /**
      * The level of the browser's title: 1 for a page that shows the browser alone, 2 to 5 for a host
      * page with a title of its own, 0 for no title at all. Its sections, the empty states and an open
@@ -242,6 +245,7 @@ final class ReportBrowser extends Component
         }
 
         $this->resetPage();
+        $this->justDeleted = true;
     }
 
     /**
@@ -374,10 +378,8 @@ final class ReportBrowser extends Component
 
         // No try/catch, and that is a decision. A `RuntimeException` here means the host
         // declared `url` on a disk whose adapter cannot produce one — a configuration error
-        // that should be loud, not swallowed into a silently missing preview. And a branch no
-        // run in this repository can enter is a line the 100% floor would block the release on
-        // while proving nothing: the guard against inventing a URL is the config check above,
-        // which every run does exercise, in both directions.
+        // that should be loud, not swallowed into a silently missing preview. The guard against
+        // inventing a URL is the config check above, which decides both directions before this.
         $url = app(FilesystemFactory::class)->disk($disk)->url($path);
 
         return $url === '' ? null : $url;
@@ -516,6 +518,10 @@ final class ReportBrowser extends Component
             // renders on a page the widget appears on, and a report filed from it would carry the
             // name, the address and the message of other reporters in its screenshot.
             'redact' => new ComponentAttributeBag([ClientConfig::redactAttribute() => true]),
+            // A delete removes the row that held the focus, and the browser then hands it to the
+            // document body. The line that says the report is deleted takes it instead. It renders in
+            // the request of the delete alone, so Alpine starts it once and moves the focus once.
+            'justDeleted' => $this->justDeleted,
         ])->title(__('visual-feedback::browser.title'));
     }
 }

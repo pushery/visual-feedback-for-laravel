@@ -35,6 +35,7 @@ return [
     'delete' => 'Eliminar',
     'confirm_delete' => '¿Eliminar este informe y sus adjuntos? No lo puedes deshacer.',
     'delete_failed' => 'No se pudieron borrar los archivos de este informe, así que el informe se conserva. Vuelve a intentarlo más tarde.',
+    'deleted' => 'El informe y sus adjuntos se han eliminado.',
     'detail' => 'Detalle del informe',
     'untitled' => 'Informe sin asunto',
     'close' => 'Cerrar',

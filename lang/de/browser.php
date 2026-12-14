@@ -35,6 +35,7 @@ return [
     'delete' => 'Löschen',
     'confirm_delete' => 'Diesen Report und seine Anhänge löschen? Das kannst du nicht rückgängig machen.',
     'delete_failed' => 'Die Dateien dieses Reports ließen sich nicht löschen, der Report bleibt deshalb erhalten. Versuch es später noch einmal.',
+    'deleted' => 'Der Report und seine Anhänge sind gelöscht.',
     'detail' => 'Report-Details',
     'untitled' => 'Report ohne Betreff',
     'close' => 'Schließen',

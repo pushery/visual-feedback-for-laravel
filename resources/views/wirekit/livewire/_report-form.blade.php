@@ -18,7 +18,7 @@
 @php($vfInvalidField = $failedFieldInvalid ? $failedField : null)
 {{-- Note. The marking below is written as bound attributes (`:aria-invalid="… ? … : null"`),
      not as the `@if` the plain tree uses. A Blade directive inside a component tag's
-     attribute list breaks the component parser, and it breaks it quietly: the tag still
+     attribute list breaks the component parser, and it breaks it without an error: the tag still
      renders, and the props after the directive are dropped: the message field, for one,
      loses its label while the attribute itself appears correctly, so counting the markings
      does not show it. A bound attribute whose expression is null is omitted, which is the
@@ -504,7 +504,7 @@
                      ticked and without leaving the form. A collapsible rather than a second dialog
                      inside the dialog, so no focus trap stacks on the widget's own. The host's own
                      markup, never what a reporter typed. --}}
-                <x-wirekit::collapsible :trigger="__('visual-feedback::messages.widget.privacy_read')" class="visual-feedback-privacy-notice">
+                <x-wirekit::collapsible :trigger="__('visual-feedback::messages.widget.privacy_read')" :open="true" class="visual-feedback-privacy-notice">
                     <div class="visual-feedback-privacy-notice-text">{!! $privacyNoticeContent !!}</div>
                 </x-wirekit::collapsible>
             @endif

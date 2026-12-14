@@ -35,6 +35,7 @@ return [
     'delete' => 'Elimina',
     'confirm_delete' => 'Eliminare questa segnalazione e i suoi allegati? Non puoi annullare l\'operazione.',
     'delete_failed' => 'Non è stato possibile eliminare i file di questa segnalazione, quindi la segnalazione resta. Riprova più tardi.',
+    'deleted' => 'La segnalazione e i suoi allegati sono stati eliminati.',
     'detail' => 'Dettaglio della segnalazione',
     'untitled' => 'Segnalazione senza oggetto',
     'close' => 'Chiudi',

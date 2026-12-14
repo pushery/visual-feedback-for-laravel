@@ -35,6 +35,7 @@ return [
     'delete' => 'Verwijderen',
     'confirm_delete' => 'Dit rapport en de bijlagen verwijderen? Je kunt dit niet ongedaan maken.',
     'delete_failed' => 'De bestanden van dit rapport konden niet worden verwijderd, dus het rapport blijft staan. Probeer het later opnieuw.',
+    'deleted' => 'Het rapport en de bijlagen zijn verwijderd.',
     'detail' => 'Rapport-details',
     'untitled' => 'Rapport zonder onderwerp',
     'close' => 'Sluiten',

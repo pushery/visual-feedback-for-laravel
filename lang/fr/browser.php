@@ -35,6 +35,7 @@ return [
     'delete' => 'Supprimer',
     'confirm_delete' => 'Supprimer ce rapport et ses pièces jointes ? Tu ne pourras pas revenir en arrière.',
     'delete_failed' => 'Les fichiers de ce rapport n\'ont pas pu être supprimés, le rapport est donc conservé. Réessaie plus tard.',
+    'deleted' => 'Le rapport et ses pièces jointes sont supprimés.',
     'detail' => 'Détail du rapport',
     'untitled' => 'Rapport sans objet',
     'close' => 'Fermer',

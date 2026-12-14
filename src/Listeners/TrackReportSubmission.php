@@ -58,7 +58,7 @@ final readonly class TrackReportSubmission
             // enough; an event is a number in a dashboard.
             //
             // Logged rather than swallowed, because a bridge that fails silently forever is how a
-            // metric quietly goes to zero and nobody asks why. `warning`, not `error`: nothing the
+            // metric goes to zero and nobody asks why. `warning`, not `error`: nothing the
             // application must act on tonight, and the report itself went through.
             $this->logger->warning('visual-feedback: tracking an accepted report failed', [
                 'exception' => $e::class,
