@@ -23,6 +23,12 @@
             <x-wirekit::alert intent="danger">{{ __('visual-feedback::browser.delete_failed') }}</x-wirekit::alert>
         @endif
 
+        @if ($justDeleted)
+            {{-- As in the plain tree: the line that says the report is deleted takes the focus the removed
+                 row held, which the browser would otherwise hand to the document body. --}}
+            <x-wirekit::text class="visual-feedback-browser-status" tabindex="-1" x-init="$el.focus()">{{ __('visual-feedback::browser.deleted') }}</x-wirekit::text>
+        @endif
+
         @if (! $tableExists)
             {{-- level 2: the kit titles an empty state h3 unless told, and directly under the page's
                  h1 that reads as a skipped section to anyone moving by heading. --}}
@@ -126,6 +132,7 @@
                                          affected set, measured against Alpine's own parser:
                                          delete false in instanceof new null true typeof undefined void. --}}
                                     <x-wirekit::button
+                                        class="visual-feedback-browser-delete"
                                         size="sm"
                                         intent="danger"
                                         wire:click="$wire['delete']({{ \Pushery\WireKit\Support\AlpinePayload::string($report->uuid) }})"

@@ -35,6 +35,7 @@ return [
     'delete' => 'Delete',
     'confirm_delete' => 'Delete this report and its attachments? You cannot undo it.',
     'delete_failed' => 'The files of this report could not be deleted, so the report is kept. Try again later.',
+    'deleted' => 'The report and its attachments are deleted.',
     'detail' => 'Report detail',
     'untitled' => 'Untitled report',
     'close' => 'Close',

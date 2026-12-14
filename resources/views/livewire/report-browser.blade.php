@@ -1,8 +1,8 @@
 {{-- The framework-free browser. No Tailwind, no build step, every interaction a Livewire round
      trip.
 
-     That does not put it outside the CSP question, although it carries no `x-` directive at
-     all: Livewire contextualizes a `wire:` action expression into `$wire.<expression>` and
+     That does not put it outside the CSP question, although its one `x-` directive is the
+     focus after a delete: Livewire contextualizes a `wire:` action expression into `$wire.<expression>` and
      hands it to Alpine, so these attributes are evaluated by exactly the parser the widget's
      own directives are written for.
 
@@ -20,6 +20,13 @@
     @endif
     @if ($deleteFailed)
         <p class="visual-feedback-browser-error" role="alert">{{ __('visual-feedback::browser.delete_failed') }}</p>
+    @endif
+    @if ($justDeleted)
+        {{-- The row that held the focus is gone, and the browser hands the focus to the document body,
+             which puts a keyboard reader back at the top of the page. This line takes it instead and
+             says what happened. `$el.focus()` is a call the CSP build of Alpine evaluates, as it
+             evaluates the `$wire` calls below. --}}
+        <p class="visual-feedback-browser-status" tabindex="-1" x-init="$el.focus()">{{ __('visual-feedback::browser.deleted') }}</p>
     @endif
     @if (! $tableExists)
         {{-- Titled one level below the browser's title, as the WireKit tree titles its empty state, so a
@@ -114,6 +121,7 @@
                                          delete false in instanceof new null true typeof undefined void. --}}
                                     <button
                                         type="button"
+                                        class="visual-feedback-browser-delete"
                                         wire:click="$wire['delete']({{ json_encode($report->uuid) }})"
                                         wire:confirm="{{ __('visual-feedback::browser.confirm_delete') }}"
                                         wire:loading.attr="disabled"

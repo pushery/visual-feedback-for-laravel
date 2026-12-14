@@ -14,8 +14,8 @@ use Pushery\VisualFeedback\VisualFeedbackServiceProvider;
  * Typed, drift-safe reader for the package config.
  *
  * The provider merges the shipped defaults under a published config section by section, so a
- * key added in a later release reaches a host who published before it. A published list still
- * stands as written, though, and a host's file can give any key a value of the wrong type.
+ * key added in a later release reaches a host who published before it. A published list is still
+ * taken as the host wrote it, though, and a host's file can give any key a value of the wrong type.
  * Reading `config('visual-feedback.foo.bar')` directly would then yield null or that value and
  * silently behave as if the feature were off/unlimited.
  *
@@ -185,7 +185,7 @@ final readonly class Settings
     {
         // `filter_var` rather than `=== true` or a `(bool)` cast, and the two mistakes it avoids
         // point in opposite directions. A host who publishes the config and writes `1` or `'yes'`
-        // means yes, and a strict identity check would quietly ignore them. A cast would do the
+        // means yes, and a strict identity check would read them as no. A cast would do the
         // reverse and read the string `'off'` as on, because every non-empty string is truthy —
         // which is the exact trap the shipped config file documents at length for its env reads.
         return filter_var(
@@ -212,7 +212,7 @@ final readonly class Settings
     /**
      * The configured abuse driver, as a name — not validated against a fixed list.
      *
-     * A whitelist such as `builtin|botgate|none` would quietly make the extension point
+     * A whitelist such as `builtin|botgate|none` would make the extension point
      * impossible: a host registering its own gate under any other key could never select it,
      * because the name would degrade to `builtin` before AbuseGateRegistry ever saw it.
      *
@@ -450,6 +450,15 @@ final readonly class Settings
     public function fieldIsRequired(string $field): bool
     {
         return $this->fieldMode($field) === self::FIELD_REQUIRED;
+    }
+
+    /**
+     * The cache store the bookkeeping of a delivery and the erasure records live on, or null for the
+     * default store while `cache.state_store` names none.
+     */
+    public function stateStore(): ?string
+    {
+        return $this->filledString('visual-feedback.cache.state_store');
     }
 
     /** A string with something in it besides white space, trimmed, or null for anything else. */

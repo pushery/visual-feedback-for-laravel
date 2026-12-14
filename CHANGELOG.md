@@ -4,6 +4,33 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.39.0] - 2026-12-14
+
+### ✨ Added
+
+- **The floating button of the framework-free tree stands on a lift in the bottom corners.** A bar at the foot of the screen, such as a cart bar or a cookie banner, covered it, and only a rule of the host's own against the corner class could raise it. `--vf-fab-lift` raises it now, and without it the button takes WireKit's `--wk-fab-lift`, as WireKit's own corner buttons do. It also carries WireKit's `data-wk-scroll-inset` and, in a bottom corner, `data-wk-fab-lifted`, so where WireKit's script runs, a field with focus comes to rest clear of it and the band a page lifts by leaves it out. Nothing moves on a page that sets neither property.
+
+  **Upgrade:** nothing. A rule of the host's own that raised the button against a corner class can give way to `--vf-fab-lift`.
+- **`cache.state_store` names the store the delivery bookkeeping and the erasure records live on.** The receipt of each channel, the claim that makes it settle once, the attachment counter and the records of `visual-feedback:forget` lived in the default store, where the `cache:clear` or `optimize:clear` of a deploy took them: a channel could settle a second time, the attachments of a report could go while another channel still needed them, and a report of an erased reporter that was still on the queue could be delivered after all. `VISUAL_FEEDBACK_STATE_STORE` names a store of its own, and `PruneExpiredCacheKeys` prunes it as well. Unset, everything stays in the default store.
+
+  **Upgrade:** nothing. A published config file gains the key through the merge of the service provider; set it to a store that keeps its entries and that a deploy does not flush.
+
+### 🐛 Fixed
+
+- **After a migration of the package fails on MySQL or MariaDB, the session gets its own lock wait back.** The three seconds a migration bounds it to went back only when a migration ended, and now they go back as well when the next migration starts or the command ends.
+- **The pruner of expired keys deletes only the files a file cache store wrote, finds them under a path that holds `[`, `*` or `?`, and no longer stops when another process deleted a file at the same moment.** A file that stays and cannot be read or deleted stops the prune with an error that names the file.
+- **`TableLookup::qualified()` counts a table as `exists()` does.** A view, a sequence or an index under the name of a table no longer gets that table's schema in front: its name comes back unchanged, as for a table no query finds, so a schema lookup or an `ALTER` meant for the table never reaches another relation.
+- **The privacy notice starts open in every form.** The plain widget, the WireKit form and both standalone forms showed the text of the notice folded, the WireKit form because the kit's collapsible starts closed unless told otherwise. Each of the four now starts open and can still be folded, also where a host sets the kit's default for a collapsible to closed.
+- **After a delete in the report browser, the focus rests on the line that says the report is deleted.** The row with the button that held the focus disappeared, and the browser put the focus on the document body, so a keyboard reader started again at the top of the page, in both trees. The line renders in the request of the delete alone and takes the focus there.
+- **`visual-feedback:forget` erases by an address given with a space before or after it.** A copied address often brings one along. The query found the stored reports under the trimmed spelling, and the comparison of each row with the address as given then left every one of them in place, while the deliveries still queued for that address were withheld as erased. The command now trims the address, the guest address and the reporter id before it looks anything up.
+- **A refused upload reads in the package's own words and names the file it refused.** The check that runs as a file lands answered with the host's validation lines, such as "The attachments field must not have more than 5 items." or "The attachments.0 field must be a file of type: …", in English wherever the host translated nothing. It now gives the lines the package already used after a submit, in all seven locales: the count, the type and the size of an attachment, with the file named as it was uploaded, and a screenshot that is no PNG or too large.
+- **A guest email address that is only too long is refused with the length message on every supported Laravel release.** Laravel 12.72 and 13.43 refuse an address over 254 bytes in the `email` rule itself, and that rule ran before the length, so a reporter whose address was only too long read that it is not a valid email address. The length is now checked first.
+
+### 📚 Documentation
+
+- **The configuration page and the Boost skill say what a switch does with a spelling that names neither on nor off.** Every switch reads through `EnvSwitch::read()`, so such a spelling stops the boot with an error that names the variable, and neither text said so. Both now do, with `(true)` and `(false)`, which switch, and `empty`, `(empty)`, `null` and `(null)`, which keep the default like a missing line.
+- **The pages on delivery channels and on privacy and the Boost skill name every store the daily pruner reaches.** `PruneExpiredCacheKeys` deletes the expired files of a storage store as it does those of a file store, and in place of a failover store it prunes the stores behind it. The pages named only the database and the file store, and the skill only the database store.
+
 ## [0.38.0] - 2026-12-06
 
 ### ✨ Added
@@ -1659,7 +1686,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.39.0...HEAD
+[0.39.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.0...v0.37.1
 [0.37.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.36.0...v0.37.0

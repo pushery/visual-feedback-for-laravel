@@ -94,7 +94,7 @@
      include, and enormously better than never. And a host that includes the sheet below this tag
      gets it twice; the rules are identical and idempotent, so the duplicate is inert.
 
-     The log line is not decoration: without it the self-heal would quietly make the missing line
+     The log line is not decoration: without it the self-heal would make the missing line
      permanent, which trades a visible defect for an invisible one. It says what to add and where,
      once per request, and only where somebody reads logs. --}}
 @unless (app(\Pushery\VisualFeedback\Support\StylesheetPresence::class)->wasRendered())

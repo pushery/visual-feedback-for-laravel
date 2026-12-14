@@ -138,8 +138,13 @@
        component published before the corners were logical. --}}
     .visual-feedback-fab { --vf-safe-end: env(safe-area-inset-right, 0px); --vf-safe-start: env(safe-area-inset-left, 0px); }
     .visual-feedback-fab:dir(rtl) { --vf-safe-end: env(safe-area-inset-left, 0px); --vf-safe-start: env(safe-area-inset-right, 0px); }
-    .visual-feedback-fab--bottom-end,   .visual-feedback-fab--bottom-right { bottom: calc(var(--vf-gap) + env(safe-area-inset-bottom, 0px)); inset-inline-end: calc(var(--vf-gap) + var(--vf-safe-end)); }
-    .visual-feedback-fab--bottom-start, .visual-feedback-fab--bottom-left  { bottom: calc(var(--vf-gap) + env(safe-area-inset-bottom, 0px)); inset-inline-start: calc(var(--vf-gap) + var(--vf-safe-start)); }
+    {{-- In a bottom corner the trigger stands on a lift. A host with a bar at the foot of the
+       screen, a cart bar or a cookie banner, raises it with `--vf-fab-lift`; without that it
+       takes WireKit's `--wk-fab-lift`, so a page that lifts WireKit's corner buttons lifts this
+       one with them. Both read as 0 where nothing sets them. `--vf-gap` cannot do it: it moves
+       the trigger away from the side edge as well. --}}
+    .visual-feedback-fab--bottom-end,   .visual-feedback-fab--bottom-right { bottom: calc(var(--vf-gap) + var(--vf-fab-lift, var(--wk-fab-lift, 0px)) + env(safe-area-inset-bottom, 0px)); inset-inline-end: calc(var(--vf-gap) + var(--vf-safe-end)); }
+    .visual-feedback-fab--bottom-start, .visual-feedback-fab--bottom-left  { bottom: calc(var(--vf-gap) + var(--vf-fab-lift, var(--wk-fab-lift, 0px)) + env(safe-area-inset-bottom, 0px)); inset-inline-start: calc(var(--vf-gap) + var(--vf-safe-start)); }
     .visual-feedback-fab--top-end,      .visual-feedback-fab--top-right    { top: calc(var(--vf-gap) + env(safe-area-inset-top, 0px)); inset-inline-end: calc(var(--vf-gap) + var(--vf-safe-end)); }
     .visual-feedback-fab--top-start,    .visual-feedback-fab--top-left     { top: calc(var(--vf-gap) + env(safe-area-inset-top, 0px)); inset-inline-start: calc(var(--vf-gap) + var(--vf-safe-start)); }
 
@@ -887,6 +892,10 @@
         border-radius: var(--vf-radius-control);
         color: var(--vf-error);
     }
+
+    {{-- The line that takes the focus after a delete. It is no control, so it shows the focus with the
+       outline every focusable surface of the widget draws. --}}
+    .visual-feedback-browser-status:focus-visible { outline: 3px solid var(--vf-accent); outline-offset: 2px; }
 
     .visual-feedback-browser-detail {
         margin-top: var(--vf-gap);

@@ -239,7 +239,7 @@
             @if ($vfPrivacyUrl !== null || $vfPrivacyContent !== null)
                 @if ($vfPrivacyContent !== null)
                     {{-- The notice itself, where the source hands it over. The host's own markup. --}}
-                    <details class="visual-feedback-privacy-notice">
+                    <details class="visual-feedback-privacy-notice" open>
                         <summary>{{ __('visual-feedback::messages.widget.privacy_read') }}</summary>
                         <div class="visual-feedback-privacy-notice-text">{!! $vfPrivacyContent !!}</div>
                     </details>

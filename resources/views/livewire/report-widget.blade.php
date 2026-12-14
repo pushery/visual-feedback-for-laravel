@@ -507,7 +507,7 @@
                              ticked, without leaving the form. A disclosure rather than a second dialog inside the
                              dialog, so no focus trap stacks on the widget's own; wire:ignore.self keeps it open
                              across a render. The host's own markup, never what a reporter typed. --}}
-                        <details class="visual-feedback-privacy-notice" wire:ignore.self>
+                        <details class="visual-feedback-privacy-notice" open wire:ignore.self>
                             <summary>{{ __('visual-feedback::messages.widget.privacy_read') }}</summary>
                             <div class="visual-feedback-privacy-notice-text">{!! $privacyNoticeContent !!}</div>
                         </details>

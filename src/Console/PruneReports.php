@@ -64,7 +64,7 @@ final class PruneReports extends Command
 
         // A window under one day is no retention: zero or a negative number puts the cutoff at now
         // or after it, and every report would go. Refused rather than read as "keep forever", so a
-        // scheduler that runs this command reports the value instead of quietly keeping everything.
+        // scheduler that runs this command reports the value instead of keeping everything and saying nothing.
         if ((int) $days < 1) {
             $this->error(OutputFormatter::escape((string) __('visual-feedback::messages.console.prune.below_one_day', ['days' => (string) $days])));
 

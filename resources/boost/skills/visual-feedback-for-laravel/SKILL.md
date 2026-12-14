@@ -5,7 +5,7 @@ description: >
   application.
 license: MIT
 metadata:
-  author: pushery
+  author: "PUSHERY"
 ---
 
 # Visual Feedback for Laravel
@@ -181,6 +181,11 @@ can paste into `.env` whole. The ones a consuming application reaches for most:
 | `VISUAL_FEEDBACK_RETENTION_DAYS` | none | how long reports are kept, once you schedule the prune command |
 | `VISUAL_FEEDBACK_PRIVACY_URL` | none | the privacy notice a guest acknowledges |
 
+A switch such as `VISUAL_FEEDBACK_ENABLED` is on for `true`, `(true)`, `1`, `yes` and `on` and off
+for `false`, `(false)`, `0`, `no` and `off`, in any case. A missing or empty line keeps its default,
+and so do `empty`, `(empty)`, `null` and `(null)`. Any other value stops the boot with an error that
+names the variable.
+
 Three defaults are worth knowing before changing anything:
 
 - `screenshot.strategy` is `auto`. The browser's own screen capture runs first
@@ -236,31 +241,38 @@ use Pushery\VisualFeedback\Support\PruneExpiredCacheKeys;
 
 Schedule::command('visual-feedback:prune')->daily()->withoutOverlapping()->onOneServer();
 Schedule::command('visual-feedback:sweep-orphans')->daily()->withoutOverlapping()->onOneServer();
-Schedule::call(PruneExpiredCacheKeys::class)->daily(); // where the cache store is the database store
+Schedule::call(PruneExpiredCacheKeys::class)->daily(); // where a store is a database, file or storage store
 ```
 
 Both are safe to add before a retention window is chosen: with `reports_days` unset, prune
 is a clean no-op, and a value under one day is refused rather than deleting every report. The sweep is needed even then — the ordinary attachment cleanup runs off a
-cache-backed reference count, and a `cache:clear` on deploy loses it; the age-based sweep is
-the only thing that collects the residue, and it works without the optional reports table.
+cache-backed reference count, and a store that loses it, as a `cache:clear` on deploy does with
+the default store, leaves files behind; the age-based sweep is the only thing that collects the
+residue, and it works without the optional reports table.
 
-`PruneExpiredCacheKeys` matters on the database cache store, which deletes an expired entry only
-when its key is read again: the receipts, the settle claims, the erasure records and the
-rate-limit counters are written for one report or one visitor and would stay rows of the cache
-table for good. It deletes the expired entries under `visual-feedback:` from the default store
-and the rate limiter's store, wherever either is a database store, and does nothing elsewhere.
+`PruneExpiredCacheKeys` matters on a database, a file or a storage cache store, which delete an
+expired entry only when its key is read again: the receipts, the settle claims, the erasure
+records and the rate-limit counters are written for one report or one visitor and would stay rows
+of the cache table or files for good. It prunes the default store, the rate limiter's store and
+the store `cache.state_store` names: in a database store the expired entries under
+`visual-feedback:`, in a file or a storage store every expired file, and in place of a failover
+store the stores it writes to. It does nothing for a store that expires its entries itself.
 
-**Choose a default cache store that keeps its entries.** The delivery bookkeeping (the receipt,
-the claim that makes each channel settle once, the attachment counter) and the erasure records of
-`visual-feedback:forget` live there. A lost claim lets a channel settle twice, a lost receipt can
-keep a report past its retention window, and a lost erasure record lets a delivery still queued
-store, mail or post an erased report. A store loses entries when it evicts them (Redis under any
-`maxmemory-policy` but `noeviction`, the `volatile-*` policies included, and Memcached without
-`-M`), when `cache:clear` or `optimize:clear` flushes it, and when it restarts without persistence
-(Redis without `appendonly yes`, Memcached every time). Use the database store, or Redis with
-`maxmemory-policy noeviction` and `appendonly yes`. A Redis under `noeviction` that fills up
-refuses writes instead, so give it the memory the application's cache needs. A deploy that
-rebuilds its caches with `php artisan optimize` leaves the store alone.
+**Give the delivery bookkeeping a cache store that keeps its entries.** The delivery bookkeeping
+(the receipt, the claim that makes each channel settle once, the attachment counter) and the
+erasure records of `visual-feedback:forget` live on the store `cache.state_store`
+(`VISUAL_FEEDBACK_STATE_STORE`) names, or on the default store while it names none. A lost claim
+lets a channel settle twice, a lost receipt can keep a report past its retention window, and a lost
+erasure record lets a delivery still queued store, mail or post an erased report. A store loses
+entries when it evicts them (Redis under any `maxmemory-policy` but `noeviction`, the `volatile-*`
+policies included, and Memcached without `-M`), when `cache:clear` or `optimize:clear` flushes it,
+which they do to the default store only, and when it restarts without persistence (Redis without
+`appendonly yes`, Memcached every time). Name a store of its own there: the database store on a
+table of its own, or Redis with `maxmemory-policy noeviction` and `appendonly yes` on a database of
+its own, so a flush of the default store does not reach it. A Redis under `noeviction` that fills
+up refuses writes instead, so give it the memory the bookkeeping needs. While the key is unset, the
+default store needs the same, and a deploy rebuilds its caches with `php artisan optimize` rather
+than clearing them.
 
 **Run `visual-feedback:forget` by hand.** It answers one person's erasure request and does
 not belong on a schedule. For a signed-in member, erase by id rather than by address, because
@@ -708,10 +720,10 @@ are isolated from each other: one failing never stops the rest.
   concealment rule. Strip it and a strict `style-src` leaves that field visible.
 - Do not write a channel that stores reports without `RetainsReport`. Nothing fails when you
   forget it; the attachments are gone by the time anyone opens the report.
-- Do not run `cache:clear` or `optimize:clear` in a deploy, or keep the default cache store on a
-  Redis that evicts or forgets on restart, or on Memcached without `-M`. The delivery bookkeeping
-  and the erasure records live there, and a lost erasure record lets a delivery still queued bring
-  an erased report back.
+- Do not leave the delivery bookkeeping on the default cache store of an application whose deploy
+  runs `cache:clear` or `optimize:clear`: name a store of its own in `cache.state_store`. Keep that
+  store off a Redis that evicts or forgets on restart, and off Memcached without `-M`. A lost
+  erasure record lets a delivery still queued bring an erased report back.
 - Do not assume a green submit means a delivered report. A missing recipient, an idle queue
   and a rejected webhook signature all end in the same success screen; the log is where the
   difference is.

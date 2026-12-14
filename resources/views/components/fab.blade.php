@@ -24,10 +24,16 @@
      is documented in the shipped config as "the widget renders nothing"; this is part of what
      makes that sentence true. --}}
 @if (app(\Pushery\VisualFeedback\Support\WidgetAvailability::class)->forThisRequest())
+@php($corner = \Pushery\VisualFeedback\Support\FabCorner::of($position))
+{{-- Fixed at an edge, the trigger is one of the bars WireKit's scroll inset measures, so a field
+     that takes the focus comes to rest clear of it. In a bottom corner it stands on the lift, and
+     the band a page lifts by leaves it out, as WireKit's own corner buttons do. Without WireKit's
+     script the two attributes do nothing. --}}
 <button
     type="button"
     x-data
-    {{ $attributes->class(['visual-feedback-fab', 'visual-feedback-fab--'.\Pushery\VisualFeedback\Support\FabCorner::of($position)]) }}
+    {{ $attributes->class(['visual-feedback-fab', 'visual-feedback-fab--'.$corner]) }}
+    @if (str_starts_with($corner, 'bottom')) data-wk-scroll-inset="bottom" data-wk-fab-lifted @else data-wk-scroll-inset="top" @endif
     aria-haspopup="dialog"
     x-on:click="{{ \Pushery\VisualFeedback\Support\WidgetInstance::openExpression($instance) }}"
 >{{ $slot->isEmpty() ? ($label ?? __('visual-feedback::messages.widget.heading')) : $slot }}</button>

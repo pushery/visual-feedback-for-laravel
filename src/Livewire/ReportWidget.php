@@ -516,13 +516,10 @@ class ReportWidget extends Component
      * belongs to another widget, or it does not hold the shape this widget sealed. All three mean
      * "nothing trustworthy is left", and the caller answers all three from the configuration.
      *
-     * The shape is checked rather than repaired, and that is a correction to the first version of
-     * this. That one rebuilt the arrays row by row and skipped anything malformed -- and the
-     * `continue` for a malformed row was a line no run could enter, because `mount()` filters the
-     * rows before sealing them. The 100 % coverage floor said so, which is the honest reading of an
-     * uncovered line: the case cannot arise. Rejecting the whole copy is one branch instead, it is
-     * reachable by a test that seals a bad payload itself, and it says something stronger -- a copy
-     * that is not what this widget sealed is not partially used.
+     * The shape is checked rather than repaired. `mount()` filters the rows before it seals them, so
+     * a malformed row cannot come from this widget, and skipping one would keep the rest of a copy
+     * this widget did not seal. Rejecting the whole copy says the stronger thing -- a copy that is
+     * not what this widget sealed is not partially used.
      *
      * A copy sealed before `instance`, `texts`, `messageMaxLength`, `rateLimit` and `urlQuery` were
      * sealed has none of them, and reads as a widget mounted without them: open pages keep working across
@@ -1139,7 +1136,7 @@ class ReportWidget extends Component
             $this->validate([
                 'attachments' => ['array', 'max:'.$policy->maxFiles()],
                 'attachments.*' => ['file', 'mimes:'.$policy->ruleExtensions(), 'max:'.$policy->maxFileKilobytes()],
-            ]);
+            ], $this->uploadRefusals($policy), $this->uploadNames());
 
             $refusal = $this->uploadCapsRefusal($policy);
 
@@ -1211,6 +1208,10 @@ class ReportWidget extends Component
             try {
                 $this->validate([
                     'screenshot' => ['image', 'mimes:png', 'max:'.max(1, intdiv($maxBytes, 1024))],
+                ], [
+                    'screenshot.image' => (string) __('visual-feedback::messages.attachments.screenshot_invalid'),
+                    'screenshot.mimes' => (string) __('visual-feedback::messages.attachments.screenshot_invalid'),
+                    'screenshot.max' => (string) __('visual-feedback::messages.attachments.screenshot_too_large'),
                 ]);
             } catch (ValidationException $exception) {
                 $this->screenshot = null;
@@ -1634,7 +1635,7 @@ class ReportWidget extends Component
      *
      * Resolved per call instead of held as a property: Livewire serializes a component's public
      * state between requests, and a service object is not state — holding one here would make
-     * hydration carry it, or quietly drop it and leave a null on the second request.
+     * hydration carry it, or drop it without an error and leave a null on the second request.
      */
     private function settings(): Settings
     {
@@ -1989,6 +1990,46 @@ class ReportWidget extends Component
         }
 
         return $kept;
+    }
+
+    /**
+     * The perimeter's refusals in the words the AttachmentValidator uses after a store, so a reporter
+     * reads the same sentence for the same refusal in every locale the package ships, whatever the host
+     * keeps under `validation.*`.
+     *
+     * @return array<string, string>
+     */
+    private function uploadRefusals(AttachmentPolicy $policy): array
+    {
+        $invalidType = (string) __('visual-feedback::messages.attachments.invalid_type', ['name' => ':attribute']);
+
+        return [
+            'attachments.max' => trans_choice('visual-feedback::messages.attachments.too_many', $policy->maxFiles(), ['max' => $policy->maxFiles()]),
+            'attachments.*.file' => $invalidType,
+            'attachments.*.mimes' => $invalidType,
+            'attachments.*.max' => (string) __('visual-feedback::messages.attachments.too_large', [
+                'name' => ':attribute',
+                'max' => $policy->megabytesFor($policy->maxFileBytes()),
+            ]),
+        ];
+    }
+
+    /**
+     * Each queued upload under the name it was uploaded with, which is how its refusal names it.
+     *
+     * @return array<string, string>
+     */
+    private function uploadNames(): array
+    {
+        $names = [];
+
+        foreach ($this->attachments as $index => $file) {
+            if ($file instanceof TemporaryUploadedFile) {
+                $names["attachments.{$index}"] = $file->getClientOriginalName();
+            }
+        }
+
+        return $names;
     }
 
     /**

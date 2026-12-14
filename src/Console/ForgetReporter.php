@@ -182,13 +182,14 @@ final class ForgetReporter extends Command
     }
 
     /**
-     * An argument or option value that names something: a non-blank string, as given.
+     * An argument or option value that names something: a non-blank string, without the space around it,
+     * so that the query, the comparison of each row, the erasure marker and the message read one value.
      *
      * @param  mixed  $value  an argument or option as the console hands it over: a string, an array or null
      */
     private function given(mixed $value): ?string
     {
-        return is_string($value) && trim($value) !== '' ? $value : null;
+        return is_string($value) && trim($value) !== '' ? trim($value) : null;
     }
 
     /**

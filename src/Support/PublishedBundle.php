@@ -186,12 +186,11 @@ final class PublishedBundle
      * Moved out of `scripts.blade.php` so the whole token decision sits in one testable place —
      * a template is where a rule goes to stop being checkable.
      *
-     * Public, and it takes the package name, for the same reason
-     * `VisualFeedbackServiceProvider::packageSatisfiesWireKitFloor()` does: the not-installed
-     * branch is unreachable for a package that is installed by definition, and under a 100%
-     * coverage floor an unreachable line is permanently red while reading as a missing test. A
-     * caller passing a name that is genuinely absent exercises it honestly. The default is the
-     * only name this package ever asks about.
+     * Public, and it takes the package name, as
+     * `VisualFeedbackServiceProvider::packageSatisfiesWireKitFloor()` does: for this package's
+     * own name the not-installed branch cannot be taken, since the package is installed by
+     * definition, and a name that is absent reaches it. The default is the only name this package
+     * ever asks about.
      *
      * The `class_exists` check that used to sit beside it in the template is gone rather than
      * hidden: this package is installed by Composer, so Composer's own runtime class is present by

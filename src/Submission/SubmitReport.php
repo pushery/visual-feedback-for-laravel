@@ -374,13 +374,16 @@ final readonly class SubmitReport
                 }
 
                 // The address becomes the report mail's Reply-To header, so it is held to the
-                // rules for an address in a header, see HeaderSafeEmail.
+                // rules for an address in a header, see HeaderSafeEmail. The length rule runs
+                // first: from Laravel 12.72 and 13.43 on, the `email` rule refuses an address over
+                // 254 bytes itself, and the reporter is shown the first failure, so an address
+                // that is only too long would read as an invalid one.
                 $data["guest_{$field}"] = $given[$field];
                 $rules["guest_{$field}"] = array_values(array_filter([
                     $this->requiredness($input, $field),
                     'string',
-                    ...($field === 'email' ? HeaderSafeEmail::RULES : []),
                     "max:{$max}",
+                    ...($field === 'email' ? HeaderSafeEmail::RULES : []),
                 ]));
             }
         }
