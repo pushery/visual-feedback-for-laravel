@@ -113,6 +113,83 @@ final class ChannelRegistry
     }
 
     /**
+     * How every channel stands toward a report, asked outside a request and without writing to the
+     * log.
+     *
+     * {@see self::channels()} answers for the request being handled and logs each channel it drops,
+     * which is right while a report is delivered and wrong for a check that only reads: a channel
+     * that takes the reports of some requests only would fall out of a console run, and the check
+     * would write warnings and errors into the log stack it inspects. This asks each channel only as
+     * far as its answer holds outside a request, and puts a failure into the description instead of
+     * the log.
+     *
+     * Every registered key is described, and every key the configuration names: a channel switched
+     * on in the configuration that nobody registered delivers nothing, which is what a check before
+     * a deploy is there to find.
+     *
+     * @return array<string, ChannelDescription> by key, in key order
+     */
+    public function describe(): array
+    {
+        $keys = [];
+
+        foreach (array_keys($this->factories) as $registered) {
+            // A channel registered under a name made of digits is an int key, the way PHP stores it.
+            $keys[] = (string) $registered;
+        }
+
+        $configured = app(Repository::class)->get('visual-feedback.channels');
+
+        foreach (is_array($configured) ? array_keys($configured) : [] as $named) {
+            $keys[] = (string) $named;
+        }
+
+        $keys = array_values(array_unique($keys));
+        sort($keys, SORT_STRING);
+
+        $described = [];
+
+        foreach ($keys as $key) {
+            $described[$key] = $this->describeOne($key);
+        }
+
+        return $described;
+    }
+
+    /**
+     * One channel, built only when it is registered and switched on, and asked whether it is
+     * available only when it does not depend on the request.
+     */
+    private function describeOne(string $key): ChannelDescription
+    {
+        $factory = $this->factories[$key] ?? null;
+        $enabled = $this->isEnabled($key);
+
+        if (! $factory instanceof Closure || ! $enabled) {
+            return new ChannelDescription($key, $factory instanceof Closure, $enabled);
+        }
+
+        try {
+            $channel = $factory();
+
+            // Whether it applies is a question about the request it would serve, so it is not asked
+            // here, and nor is availability, which such a channel may decide per request as well.
+            if ($channel instanceof AppliesToTheRequest) {
+                return new ChannelDescription($key, true, true, perRequest: true);
+            }
+
+            return new ChannelDescription($key, true, true, perRequest: false, available: $channel->isAvailable());
+        } catch (Throwable $exception) {
+            return new ChannelDescription(
+                $key,
+                true,
+                true,
+                failure: RedactedFailure::classOf($exception).': '.RedactedFailure::message($exception),
+            );
+        }
+    }
+
+    /**
      * Dispatch the report to every enabled + available channel. Each channel is isolated: a
      * dispatch-time failure of one is logged and settled as a terminal failure for that channel
      * (via the tracker), and never blocks the others. The lifecycle is armed once, up front, so

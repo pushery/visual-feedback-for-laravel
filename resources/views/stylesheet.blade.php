@@ -208,9 +208,13 @@
        The height cap above belongs to the modal as well: it keeps Send above a phone's browser
        bar. Inline, the form is part of the page and the page scrolls, so a cap only turns the panel
        into a second scroll area, one a reader has to find, with Send under its edge. Here the panel
-       grows with its content instead. --}}
+       grows with its content instead.
+
+       The `margin: auto` that centers the modal centers a static block in its column too, under a
+       heading and a text that start at the column's edge. Inline, the panel starts where they do. --}}
     .visual-feedback-dialog[open]:not(:modal) {
         position: static;
+        margin: 0;
         width: min(32rem, 100%);
         max-height: none;
         overflow: visible;
