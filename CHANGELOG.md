@@ -4,6 +4,26 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.40.0] - 2026-12-18
+
+### ✨ Added
+
+- **`ChannelRegistry::describe()` says how every channel stands toward a report, outside a request and without writing to the log.** It returns a `ChannelDescription` for every registered channel and every key under `visual-feedback.channels`: whether it is registered, switched on, for some requests only, and available, with what building or probing it threw. A channel for some requests only is not asked whether it applies or is available, since both depend on the request. A check before a deploy can ask it where `channels()` answers for the request being handled and logs every channel it leaves out.
+
+### 🐛 Fixed
+
+- **The inline form starts at the edge of its column.** It took the `margin: auto` that centers the modal, so on a page whose heading and text start at the column's edge the form stood in the middle under them. An open non-modal dialog now has no margin of its own, and the modal is centered as before.
+
+### 📚 Documentation
+
+- **The README says that a report no channel can carry is not confirmed to the reporter.** It said that such a report still showed the success screen, while the widget tells the reporter that the report did not go through. The testing page tells the rejections that show the decoy success screen from those that show a message.
+- **The installation page asks for the extensions composer.json requires**: `intl` is not among them. The start page names Livewire 4.3.4, and the state of the published bundle has five cases.
+- **The configuration page describes every block of the file**: `require_authentication`, `not_found_for_guests`, `standalone` and `matomo` are there, and `guests`, which the file no longer has, is gone. The row of `VISUAL_FEEDBACK_SCREENSHOT_MAX_BYTES` says that the browser scales a capture down to it.
+- **The page on the trigger and the Boost skill count the twelve props of the widget**, and the skill's table has a row for each. The skill says that any spelling of an address reaches its reports through `visual-feedback:forget`.
+- **The page on the report browser names the one Alpine directive its templates carry**, and the page on delivery channels names `PrivacyNoticeContentSource`.
+- **The page on delivery channels writes the report mail out below its picture**, the start page describes the widget down to its Send button, and the pages on testing and on the integration contract say what holds rather than how the package's own checks run.
+- **The configuration page lists every setting without an environment variable, and only those.** `screenshot.dark_fallback_color` and `metadata.max_value_length` have one, and the row of that variable in the table of environment variables names them. `attachments.mimes` and `database.table` have a row now, and every other such setting names the page that describes it. The page on the trigger names the `position` prop of the standalone component, and the page on abuse protection names `AbuseGate`, the contract an application's own gate implements.
+
 ## [0.39.0] - 2026-12-14
 
 ### ✨ Added
@@ -1686,7 +1706,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.39.0...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.0...HEAD
+[0.40.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...v0.38.0
 [0.37.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.0...v0.37.1

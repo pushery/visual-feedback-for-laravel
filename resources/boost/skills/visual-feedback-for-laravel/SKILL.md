@@ -279,8 +279,11 @@ not belong on a schedule. For a signed-in member, erase by id rather than by add
 addresses move between accounts: `visual-feedback:forget --reporter=<id>` takes that account's
 reports under every address it used, `--guest-email=<address>` adds the guest reports sent under
 an address, and `visual-feedback:forget <address> --guests-only` takes only those. An address
-alone erases every report under it, another account's included. Pass it as it was submitted:
-MySQL ignores its case, PostgreSQL and SQLite do not, and no engine matches across accents.
+alone erases every report under it, another account's included. Any spelling of it reaches the
+same reports on every engine, because the package stores addresses in lower case and the command
+asks for the address as given and in lower case; a report stored before addresses were folded
+keeps its spelling on PostgreSQL and SQLite until the migration that folds the column has run.
+No engine matches across accents.
 Besides deleting the stored reports and their files, it records what it erased so that a
 delivery still queued for one of those reports stores, mails and posts nothing. It cannot reach
 a mail already delivered, a job in the queue's failed jobs (remove those with `queue:forget`),
@@ -372,11 +375,11 @@ names an instance opens that widget alone, and one that names none opens the wid
 
 ### 5. Override the configuration per widget
 
-Eight props set one widget apart from the configuration, so two pages in the same application
+Twelve props set one widget apart from the configuration, so two pages in the same application
 can offer different forms. The browser cannot change or widen any of them after mount:
-`categories`, `context`, `fields`, `withScreenshot` and `notice` are sealed and restored on every request,
-`recipient` must stay an address the configuration permits, `mode` one the widget renders, and
-`instance` a name or none.
+`categories`, `context`, `fields`, `withScreenshot`, `notice`, `instance`, `texts`, `messageMaxLength`,
+`rateLimit` and `urlQuery` are sealed and restored on every request,
+`recipient` must stay an address the configuration permits, and `mode` one the widget renders.
 A request that breaks the seal makes the widget refuse to send until the page is reloaded.
 
 | Prop | Type | Default | What it does |
@@ -388,6 +391,11 @@ A request that breaks the seal makes the widget refuse to send until the page is
 | `recipient` | `?string` | from `mail.to` | where this widget's reports are mailed |
 | `withScreenshot` | `?bool` | `null` | `null` follows the default (capture in modal mode only); `false` removes it, `true` adds it |
 | `notice` | `?string` | `null` | your sentence above the fields, such as who reads a report and who gets a copy; rendered as text and named as the dialog's description |
+| `instance` | `?string` | `null` | the name this widget answers to on a page with more than one modal widget |
+| `texts` | `array` | `[]` | this widget's own words, for a contact form beside the feedback widget |
+| `messageMaxLength` | `?int` | `null` | the longest message, at most `fields.message.max_length` |
+| `rateLimit` | `?int` | `null` | reports an hour one reporter may send through widgets of this `instance` name, on top of the global limits |
+| `urlQuery` | `?bool` | `null` | whether a report keeps the query of the page; `null` follows `metadata.url_query` |
 
 ```blade
 @livewire('visual-feedback.report-widget', [
@@ -653,6 +661,11 @@ use Pushery\VisualFeedback\Facades\VisualFeedback;
 
 VisualFeedback::extend('slack', fn () => new SlackReportChannel());
 ```
+
+To ask outside a request whether a report reaches somebody, as a check before a deploy does, call
+`app(\Pushery\VisualFeedback\Channels\ChannelRegistry::class)->describe()`. It returns one
+`ChannelDescription` per channel key, with `registered`, `enabled`, `perRequest`, `available` and
+`failure`, and writes nothing to the log.
 
 If that channel STORES the report for someone to open later, implement
 `Pushery\VisualFeedback\Contracts\RetainsReport` alongside it — a marker with no methods.
