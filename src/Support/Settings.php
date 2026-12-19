@@ -461,6 +461,70 @@ final readonly class Settings
         return $this->filledString('visual-feedback.cache.state_store');
     }
 
+    /**
+     * The stores a failover store reads and writes in its place, each name once, or none for a store of another driver.
+     *
+     * A failover store reads from the first of its stores that answers and writes to the first that takes the write,
+     * so an entry a later store took while one before it failed is found only where that store is asked by name. A
+     * failover store among them stands for its own stores, and a failover store that names itself, or a store named
+     * twice, is read once. Null names the default store.
+     *
+     * @return list<string>
+     */
+    public function storesBehindFailover(?string $store): array
+    {
+        $default = $this->config()->get('cache.default');
+        $first = $store ?? (is_string($default) ? $default : '');
+        $names = [$first];
+        $read = [];
+        $behind = [];
+
+        while ($names !== []) {
+            $name = array_shift($names);
+
+            if (in_array($name, $read, true)) {
+                continue;
+            }
+
+            $read[] = $name;
+            $listed = $this->failoverStoresOf($name);
+
+            if ($listed !== null) {
+                $names = [...$names, ...$listed];
+            } elseif ($name !== $first) {
+                $behind[] = $name;
+            }
+        }
+
+        return $behind;
+    }
+
+    /**
+     * The names a failover store lists, or null for a store of another driver or one the configuration does not name.
+     *
+     * @return list<string>|null
+     */
+    private function failoverStoresOf(string $name): ?array
+    {
+        $stores = $this->config()->get('cache.stores');
+        $store = is_array($stores) ? ($stores[$name] ?? null) : null;
+
+        if (! is_array($store) || ($store['driver'] ?? null) !== 'failover') {
+            return null;
+        }
+
+        $listed = $store['stores'] ?? null;
+        $names = [];
+
+        foreach (is_array($listed) ? $listed : [] as $entry) {
+            if (is_string($entry) && $entry !== '') {
+                $names[] = $entry;
+            }
+        }
+
+        return $names;
+    }
+
     /** A string with something in it besides white space, trimmed, or null for anything else. */
     private function filledString(string $key): ?string
     {
