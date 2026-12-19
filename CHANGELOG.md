@@ -4,6 +4,12 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.40.1] - 2026-12-19
+
+### 🐛 Fixed
+
+- **A channel settles once on a store made of several stores as well.** The claim that makes each channel settle once was set with `add()`, which asks only the store that takes the write. On a failover store, or a store of the application's own that writes to one store and reads from several, a claim a later store took while the first refused writes went unseen once the first took writes again: the channel settled a second time, `ReportDelivered` or `ReportDeliveryFailed` fired twice, and the attachment counter stepped down twice, so the files could go while another channel still needed them. The claim is now asked for before it is set, and behind a failover store in each of its stores by name.
+
 ## [0.40.0] - 2026-12-18
 
 ### ✨ Added
@@ -1706,7 +1712,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.0...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.1...HEAD
+[0.40.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...v0.39.0
 [0.38.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.37.1...v0.38.0
