@@ -35,15 +35,16 @@
         "laravel/framework": "^12.0 || ^13.0",
         "livewire/livewire": "^4.3.4",
         "psr/log": "^1.0 || ^2.0 || ^3.0",
-        "symfony/console": "^7.0 || ^8.0"
+        "symfony/console": "^7.0 || ^8.0",
+        "symfony/polyfill-intl-idn": "^1.0"
     },
     "require-dev": {
         "cweagans/composer-patches": "^2.0",
         "fakerphp/faker": "^1.24",
         "larastan/larastan": "3.15.0",
-        "laravel/ai": "^1.3.0",
-        "laravel/boost": "^2.10.4",
-        "laravel/mcp": "^1.1.2",
+        "laravel/ai": "^1.7.0",
+        "laravel/boost": "^2.11.2",
+        "laravel/mcp": "^1.4.0",
         "laravel/pao": "^1.1",
         "laravel/pint": "^1.0",
         "orchestra/testbench": "^11.2",
@@ -57,9 +58,9 @@
         "pestphp/pest-plugin-type-coverage": "^5.1.2",
         "phpstan/phpstan": "2.3.7",
         "phpstan/phpstan-deprecation-rules": "2.0.6",
-        "pushery/legal-consent-for-laravel": "^0.45 || ^0.46 || ^0.47 || ^0.48 || ^0.49 || ^0.50 || ^0.51 || ^0.52 || ^0.53 || ^0.54 || ^0.55 || ^0.56 || ^0.57 || ^0.58 || ^0.59 || ^0.60 || ^0.61 || ^0.62 || ^0.63 || ^0.64 || ^0.65 || ^0.66 || ^0.67",
-        "pushery/matomo-analytics-for-laravel": "^0.17 || ^0.19 || ^0.20 || ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27 || ^0.28 || ^0.29 || ^0.30 || ^0.31 || ^0.32 || ^0.33 || ^0.34 || ^0.35 || ^0.36 || ^0.37 || ^0.38 || ^0.39 || ^0.40 || ^0.41 || ^0.42 || ^0.43 || ^0.44 || ^0.45 || ^0.46 || ^0.47 || ^0.48 || ^0.49 || ^0.50 || ^0.51",
-        "pushery/sqlens-for-laravel": "^0.41.1",
+        "pushery/legal-consent-for-laravel": "^0.45 || ^0.46 || ^0.47 || ^0.48 || ^0.49 || ^0.50 || ^0.51 || ^0.52 || ^0.53 || ^0.54 || ^0.55 || ^0.56 || ^0.57 || ^0.58 || ^0.59 || ^0.60 || ^0.61 || ^0.62 || ^0.63 || ^0.64 || ^0.65 || ^0.66 || ^0.67 || ^0.68 || ^0.69",
+        "pushery/matomo-analytics-for-laravel": "^0.17 || ^0.19 || ^0.20 || ^0.21 || ^0.22 || ^0.23 || ^0.24 || ^0.25 || ^0.26 || ^0.27 || ^0.28 || ^0.29 || ^0.30 || ^0.31 || ^0.32 || ^0.33 || ^0.34 || ^0.35 || ^0.36 || ^0.37 || ^0.38 || ^0.39 || ^0.40 || ^0.41 || ^0.42 || ^0.43 || ^0.44 || ^0.45 || ^0.46 || ^0.47 || ^0.48 || ^0.49 || ^0.50 || ^0.51 || ^0.52 || ^0.53",
+        "pushery/sqlens-for-laravel": "^0.43.0",
         "pushery/webhooks-for-laravel": "^2.0 || ^3.0",
         "pushery/wirekit": "^2.75.1",
         "rector/rector": "2.9.2",
@@ -72,6 +73,7 @@
         }
     },
     "suggest": {
+        "ext-intl": "Converts the domain of an address such as anna@xn--bcher-kva.de between its two spellings, so visual-feedback:forget reaches the reports under both. Without the extension, symfony/polyfill-intl-idn does.",
         "ext-pdo": "Lets a delivery that failed in the database report its SQLSTATE, driver code and connection instead of the driver's message, which can carry the values of the query. Without the extension no such failure can occur, so nothing is lost.",
         "pushery/wirekit": "^2.70.0 — publish the token-styled WireKit view tree (visual-feedback-wirekit) instead of the framework-free plain tree. 2.70 is a floor, not a preference: it is the oldest release this version supports, the one whose modal scrolls in its body alone, so the report dialog shows one scrollbar in a short window. The soft buttons read as buttons on the surface they stand on from 2.66, in the report dialog and in a hovered row of the report browser; the form explains every field beside its label, which WireKit renders from 2.64; the report browser pages with <x-wirekit::pagination>, whose pager turns pages inside Livewire from 2.51, and the report dialog is a <x-wirekit::modal>, and 2.50 is the release whose panel is a column, so a dialog taller than the screen keeps its header and its close button in reach. It also positions the trigger from the same inline token on both axes, which this package restated for older releases.",
         "pushery/webhooks-for-laravel": "^2.0 || ^3.0 — Deliver reports through signed webhooks via the WebhookChannel. 2.0 is a floor, not a preference: the bridge probes for the facade by its v2 name, Pushery\\Webhooks\\Facades\\Webhooks, and v1 published the same class as Webhooks\\Facades\\Webhooks without the vendor prefix. On v1 that probe is false, so the platform fan-out disappears with no error at all — and a host that configured no webhook.url gets a job that throws instead of a delivery. 3.0 works the same way: the bridge touches four symbols, the facade and its dispatch(), and the WebhookManager and SsrfGuard bindings its availability check asks for, and 3.0 carries all four.",
@@ -93,14 +95,11 @@
                     "laravel/ai": "The Laravel AI stack is followed release by release.",
                     "laravel/boost": "The Laravel AI stack is followed release by release.",
                     "laravel/roster": "laravel/boost requires releases of it that are younger than the cooldown.",
-                    "symfony/error-handler": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "symfony/http-foundation": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "symfony/http-kernel": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "symfony/mailer": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "symfony/mime": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "symfony/routing": "The security advisories of 2026-12-16 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-23.",
-                    "guzzlehttp/guzzle": "The security advisory of 2026-12-17 covers every release before the fixes that appeared that day, which stay inside the cooldown until 2026-12-24.",
-                    "guzzlehttp/psr7": "guzzlehttp/guzzle 7.19.1 and 8.8.1 require releases of it that are younger than the cooldown."
+                    "egulias/email-validator": "The security advisories of 2026-12-28 cover every release before the fixes that appeared that day, which stay inside the cooldown until 2027-01-04.",
+                    "league/commonmark": "The security advisory of 2026-12-28 covers every release before the fix that appeared that day, which stays inside the cooldown until 2027-01-04.",
+                    "livewire/livewire": "The security advisory of 2026-12-29 covers every release from 4.3.2 to the fix that appeared that day, which stays inside the cooldown until 2027-01-05.",
+                    "nesbot/carbon": "The security advisories of 2026-12-26 cover every release before the fix that appeared that day, which stays inside the cooldown until 2027-01-02.",
+                    "nette/utils": "The security advisory of 2026-12-26 covers every release before the fix of 2026-12-26, which stays inside the cooldown until 2027-01-02."
                 }
             }
         }

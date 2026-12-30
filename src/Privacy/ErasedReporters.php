@@ -21,7 +21,9 @@ use Pushery\VisualFeedback\Data\Report;
  *
  * Three kinds of marker, one per kind of erasure: every report under an address, only the guest
  * reports under an address, and every report of a signed-in reporter by id, under whatever
- * address it used. An address is compared without case, and every key holds what it names only as
+ * address it used. An address is compared without case, and either spelling of its domain names it
+ * (AddressSpellings): a marker is set for every spelling of the named address, and a report is
+ * looked up under every spelling of its own. Every key holds what it names only as
  * a hash keyed with the application key: a cache key is what an error tracker records, and a
  * plain hash of an address is undone by hashing every candidate, which would tell whoever reads
  * the keys that this person asked to be erased. A marker set before the application key was
@@ -34,13 +36,13 @@ final readonly class ErasedReporters
     /** Every report under this address, signed in or not. */
     public function remember(string $email): void
     {
-        $this->mark('', mb_strtolower(trim($email)));
+        $this->markAddress('', $email);
     }
 
     /** Only the reports sent as a guest under this address. */
     public function rememberGuest(string $email): void
     {
-        $this->mark('guest:', mb_strtolower(trim($email)));
+        $this->markAddress('guest:', $email);
     }
 
     /** Every report of the signed-in reporter with this id, under any address. */
@@ -54,17 +56,27 @@ final readonly class ErasedReporters
     {
         $reporter = $report->reporter;
         $submittedAt = $report->submittedAt->getTimestamp();
-        $email = is_string($reporter->email) && trim($reporter->email) !== '' ? mb_strtolower(trim($reporter->email)) : null;
+        $spellings = is_string($reporter->email) && trim($reporter->email) !== '' ? AddressSpellings::of($reporter->email) : [];
 
-        if ($email !== null && $this->erasedSince('', $email, $submittedAt)) {
-            return true;
-        }
+        foreach ($spellings as $email) {
+            if ($this->erasedSince('', $email, $submittedAt)) {
+                return true;
+            }
 
-        if ($email !== null && $reporter->isGuest && $this->erasedSince('guest:', $email, $submittedAt)) {
-            return true;
+            if ($reporter->isGuest && $this->erasedSince('guest:', $email, $submittedAt)) {
+                return true;
+            }
         }
 
         return is_string($reporter->id) && $reporter->id !== '' && $this->erasedSince('reporter:', $reporter->id, $submittedAt);
+    }
+
+    /** One marker of this kind for every spelling of the address. */
+    private function markAddress(string $kind, string $email): void
+    {
+        foreach (AddressSpellings::of($email) as $spelling) {
+            $this->mark($kind, $spelling);
+        }
     }
 
     private function mark(string $kind, string $subject): void

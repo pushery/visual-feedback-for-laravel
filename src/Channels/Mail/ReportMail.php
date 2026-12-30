@@ -28,9 +28,9 @@ use Pushery\VisualFeedback\Support\HeaderSafeEmail;
  *    being a hardcoded noreply@ that silently shadows the configured one).
  *  - The subject is CRLF-stripped, so a report subject can never inject a mail header.
  *  - Reply-To is the reporter (when `reply_to_reporter`), so a reply reaches the person, and
- *    only for an address that can head a mail: one without a control character that passes the
- *    strict RFC reading the guest form applies. Any other address leaves the mail without
- *    Reply-To and stays in the body.
+ *    only for an address that can head a mail: one of at most 254 characters, without a control
+ *    character, that passes the strict RFC reading the guest form applies. Any other address
+ *    leaves the mail without Reply-To and stays in the body.
  *  - The category label is resolved from `CategoryLabels` inside envelope()/content(), which
  *    Laravel runs under the mail's render locale (->locale()) — so it is localized in `mail.locale`,
  *    never in whatever locale the worker happens to carry.
@@ -74,6 +74,9 @@ final class ReportMail extends Mailable
      * forms behind both, and it is the rule a guest's address already passed, so a signed-in
      * reporter's address from the user model is held to the same one.
      *
+     * The length is checked first and ends the check, at the 254 characters SMTP carries, because
+     * before Laravel 12.72 and 13.43 the `email` rule would read a longer address whole.
+     *
      * @return list<Address>
      */
     private function reporterReplyTo(): array
@@ -86,7 +89,7 @@ final class ReportMail extends Mailable
             return [];
         }
 
-        if (Validator::make(['email' => $email], ['email' => HeaderSafeEmail::RULES])->fails()) {
+        if (Validator::make(['email' => $email], ['email' => ['bail', 'max:254', ...HeaderSafeEmail::RULES]])->fails()) {
             return [];
         }
 

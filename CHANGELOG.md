@@ -4,6 +4,24 @@ All notable changes to `pushery/visual-feedback-for-laravel` are documented here
 
 Every entry that changes what a consuming application has to do carries an **Upgrade** note. A release without one is a release you can take without reading.
 
+## [0.41.0] - 2026-12-29
+
+### 🐛 Fixed
+
+- **`visual-feedback:forget` with `--guests-only` keeps the signed-in reports when code calls it.** A switch handed over from code can arrive as the text `1`, as in `Artisan::call('visual-feedback:forget', ['email' => $email, '--guests-only' => '1'])` or through `tenants:run` of `stancl/tenancy`. The command took the text for no switch and erased the signed-in reports under that address as well. It now reads `1`, `true`, `yes` and `on` as on, `0`, `false`, `no` and `off` as off, and refuses any other value before it erases anything. Nothing changes on the command line.
+
+- **`visual-feedback:forget` finds a person's reports under both spellings of a domain such as `bücher.de`.** `anna@bücher.de` and `anna@xn--bcher-kva.de` are one mailbox. Chrome and Edge sent the second from the address field of the widget and of the standalone form and Firefox sent what was typed, and the command asked only for the address it was given, so the reports under the other spelling stayed, and a report still in the queue was stored and mailed after the erasure. The command and the record it keeps of an erasure now cover both, `straße.de` and `strasse.de` stay two domains, and the address field of both forms is a text field with the keyboard for an address, so a report carries the address as it was typed. `symfony/polyfill-intl-idn` is a new requirement, which `laravel/framework` already installs through `symfony/mime`.
+
+  **Upgrade:** an application that has already erased an address with an umlaut or another non-ASCII letter in its domain runs `visual-feedback:forget` for it again after the update. A published copy of the views, the standalone form's included, keeps `type="email"` until its address field is changed to `type="text"` with `inputmode="email"`, `autocapitalize="none"`, `autocorrect="off"` and `spellcheck="false"`. A listener or webhook receiver that expects the domain of a reporter's address in ASCII now gets it as it was typed.
+
+- **A mailer that Laravel sends through `log` or `array` because of its `url`, or because of a legacy `mail.driver`, no longer counts as one that delivers.** The deliverability check of the mail channel read `mail.mailers.<name>.transport` alone. Laravel takes the transport from the scheme of the mailer's `url` where it has one, and a `mail.driver` from an older `config/mail.php` before every other mail setting. So with `MAIL_URL=log://localhost` on an `smtp` mailer the channel took a report, the reporter was thanked, the receipt said `delivered`, and the mail stood in the log alone. The channel now skips itself there and says in the log which setting to change. The other way round, a mailer whose `url` names a transport that sends is no longer skipped for a `log` in its entry. A transport counts in every spelling Laravel reads, so `LOG` is `log`, and a `round-robin` mailer is read by the mailers it lists. The sender the channel checks before it takes a report comes from the same reading.
+
+  **Upgrade:** nothing where mail leaves the application. Where it reaches `log` or `array` through a `url`, a `mail.driver` or a spelling such as `LOG`, the mail channel is idle from this version on, and a reporter whose report no other channel takes reads a failure instead of the thank-you. The cure is a mailer that sends, or `VISUAL_FEEDBACK_MAIL_REQUIRE_DELIVERABLE_TRANSPORT=false` where the log is meant to receive the reports.
+
+### 🔒 Security
+
+- **A guest address over its length is refused before the rules for its form read it.** On Laravel before 12.72 and 13.43 the `email` rule read an address of any length in full, in a time that grows with the square of its length, although the length had already refused it. The guest form needs no sign-in, so anyone could send such a request. The check of the address now stops at its length. The reporter reads the same message as before. The address of a signed-in reporter is held to 254 characters the same way before it becomes the Reply-To of the report mail. A longer one gets no Reply-To, and the mail goes out without it.
+
 ## [0.40.1] - 2026-12-19
 
 ### 🐛 Fixed
@@ -1712,7 +1730,8 @@ Two settings decide whether parts of the package work at all, and both live outs
 
 Everything above is covered in full at <https://docs.pushery.com/visual-feedback-for-laravel/>.
 
-[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.1...HEAD
+[Unreleased]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.41.0...HEAD
+[0.41.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.1...v0.41.0
 [0.40.1]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.40.0...v0.40.1
 [0.40.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.39.0...v0.40.0
 [0.39.0]: https://github.com/pushery/visual-feedback-for-laravel/compare/v0.38.0...v0.39.0

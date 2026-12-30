@@ -113,12 +113,15 @@
                 </div>
             @endif
 
-            @foreach (['name' => ['text', 'name'], 'email' => ['email', 'email'], 'phone' => ['tel', 'tel']] as $vfField => [$vfType, $vfAutocomplete])
+            @foreach (['name' => ['text', 'name'], 'email' => ['text', 'email'], 'phone' => ['tel', 'tel']] as $vfField => [$vfType, $vfAutocomplete])
                 @if ($vfSettings->fieldIsShown($vfField))
                     <label for="visual-feedback-{{ $vfField }}">
                         {{ $vfFieldLabels[$vfField] }}@if (in_array($vfField, $vfRequired, true))<span class="visual-feedback-required-mark" aria-hidden="true">*</span>@endif
                     </label>
+                    {{-- A text field, not type="email", for the address: Chrome and Edge rewrite a domain such as bücher.de to
+                         xn--bcher-kva.de as they send that one, and the address is to arrive as it was typed. --}}
                     <input id="visual-feedback-{{ $vfField }}" type="{{ $vfType }}" name="{{ $vfField }}" autocomplete="{{ $vfAutocomplete }}"
+                        @if ($vfField === 'email') inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" @endif
                         :aria-invalid="vfInvalid($el.name)" :aria-describedby="vfDescribedBy($el.name)"
                         @required(in_array($vfField, $vfRequired, true))>
                 @endif

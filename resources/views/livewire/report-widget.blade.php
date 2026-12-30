@@ -189,7 +189,9 @@
                         <label for="visual-feedback-email">
                             {{ $fieldLabels['email'] }}@if (in_array('email', $requiredFields, true))<span class="visual-feedback-required-mark" aria-hidden="true">*</span>@endif
                         </label>
-                        <input id="visual-feedback-email" @if ($vfInvalidField === 'email') aria-invalid="true" aria-describedby="visual-feedback-error" @endif type="email" wire:model="guestEmail" autocomplete="email" @required(in_array('email', $requiredFields, true))>
+                        {{-- A text field, not type="email": Chrome and Edge rewrite a domain such as bücher.de to xn--bcher-kva.de
+                             as they send that one, and the address is to arrive as it was typed. --}}
+                        <input id="visual-feedback-email" @if ($vfInvalidField === 'email') aria-invalid="true" aria-describedby="visual-feedback-error" @endif type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" wire:model="guestEmail" autocomplete="email" @required(in_array('email', $requiredFields, true))>
                     @endif
 
                     @if ($showPhone)
