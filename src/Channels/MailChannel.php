@@ -76,8 +76,8 @@ final readonly class MailChannel implements ReportChannel
     /**
      * The address the report mail goes out from. A mailable leaves an empty sender to its mailer,
      * empty as `empty()` reads it, so `0` as well as the empty text, and Laravel gives a mailer the
-     * `from` of its own block under `mail.mailers` where that block has one, and `mail.from`
-     * otherwise. The mailer takes that one as it is.
+     * `from` of the configuration it is built from where that has one, and `mail.from` otherwise. The
+     * mailer takes that one as it is.
      */
     private function sender(): ?string
     {
@@ -87,9 +87,8 @@ final readonly class MailChannel implements ReportChannel
             return $own;
         }
 
-        $mailer = $this->transports->mailer();
-        $block = $mailer === null ? null : $this->config->get("mail.mailers.{$mailer}");
-        $from = is_array($block) && array_key_exists('from', $block) ? $block['from'] : $this->config->get('mail.from');
+        $mailer = $this->transports->configuration();
+        $from = $mailer !== null && array_key_exists('from', $mailer) ? $mailer['from'] : $this->config->get('mail.from');
         $address = is_array($from) ? ($from['address'] ?? null) : null;
 
         return is_string($address) && $address !== '' ? $address : null;
@@ -150,7 +149,11 @@ final readonly class MailChannel implements ReportChannel
         $this->logger->warning('visual-feedback: the configured mailer cannot deliver — its transport accepts a message and drops it, so the mail channel is skipped instead of reporting a delivery that never happened', [
             'mailer' => $this->transports->mailer(),
             'transports' => $dropping,
-            'hint' => 'set VISUAL_FEEDBACK_MAIL_MAILER, or MAIL_MAILER, to a mailer with a real transport, or set visual-feedback.mail.require_deliverable_transport to false if this is deliberate',
+            'hint' => match (true) {
+                $this->transports->dependsOnAUrl() => 'the scheme of the url of this mailer decides, which is MAIL_URL in the configuration Laravel ships, so set it to one of a transport that sends, or remove the url where the setting behind it sends',
+                $this->transports->dependsOnALegacyDriver() => 'mail.driver in config/mail.php decides for every mailer, so set it to a transport that sends, or remove it and set MAIL_MAILER',
+                default => 'set VISUAL_FEEDBACK_MAIL_MAILER, or MAIL_MAILER, to a mailer with a real transport',
+            }.', or set visual-feedback.mail.require_deliverable_transport to false if this is deliberate',
         ]);
 
         return false;

@@ -126,10 +126,14 @@
             {{-- Every control carries its `name` beside its id. The kit names a control after its id when it is given no
                  name, and the script sends the form by name. The invalid state and its description are bound with
                  `x-bind:` rather than a colon, which Blade would read as PHP: the script decides them in the browser. --}}
-            @foreach (['name' => ['text', 'name'], 'email' => ['email', 'email'], 'phone' => ['tel', 'tel']] as $vfField => [$vfType, $vfAutocomplete])
+            @foreach (['name' => ['text', 'name'], 'email' => ['text', 'email'], 'phone' => ['tel', 'tel']] as $vfField => [$vfType, $vfAutocomplete])
                 @if ($vfSettings->fieldIsShown($vfField))
+                    {{-- A text field, not type="email", for the address: Chrome and Edge rewrite a domain such as bücher.de to
+                         xn--bcher-kva.de as they send that one, and the address is to arrive as it was typed. --}}
                     <x-wirekit::input
                         id="visual-feedback-{{ $vfField }}" name="{{ $vfField }}" type="{{ $vfType }}" autocomplete="{{ $vfAutocomplete }}"
+                        :inputmode="$vfField === 'email' ? 'email' : null" :autocapitalize="$vfField === 'email' ? 'none' : null"
+                        :autocorrect="$vfField === 'email' ? 'off' : null" :spellcheck="$vfField === 'email' ? 'false' : null"
                         :label="$vfFieldLabels[$vfField]"
                         :required="in_array($vfField, $vfRequired, true)"
                         x-bind:aria-invalid="vfInvalid({{ \Pushery\WireKit\Support\AlpinePayload::string($vfField) }})" x-bind:aria-describedby="vfDescribedBy({{ \Pushery\WireKit\Support\AlpinePayload::string($vfField) }})" />

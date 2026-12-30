@@ -279,11 +279,12 @@ not belong on a schedule. For a signed-in member, erase by id rather than by add
 addresses move between accounts: `visual-feedback:forget --reporter=<id>` takes that account's
 reports under every address it used, `--guest-email=<address>` adds the guest reports sent under
 an address, and `visual-feedback:forget <address> --guests-only` takes only those. An address
-alone erases every report under it, another account's included. Any spelling of it reaches the
-same reports on every engine, because the package stores addresses in lower case and the command
-asks for the address as given and in lower case; a report stored before addresses were folded
-keeps its spelling on PostgreSQL and SQLite until the migration that folds the column has run.
-No engine matches across accents.
+alone erases every report under it, another account's included. Case does not matter, and neither
+does which of its two spellings a domain with letters of its own is named in, `anna@bücher.de` or
+`anna@xn--bcher-kva.de`: the command asks for the address as given and in lower case, with the
+domain written both ways. `straße.de` and `strasse.de` stay two domains. A report stored before
+addresses were folded keeps its case on PostgreSQL and SQLite until the migration that folds the
+column has run. No engine matches across accents.
 Besides deleting the stored reports and their files, it records what it erased so that a
 delivery still queued for one of those reports stores, mails and posts nothing. It cannot reach
 a mail already delivered, a job in the queue's failed jobs (remove those with `queue:forget`),

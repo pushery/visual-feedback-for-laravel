@@ -12,7 +12,9 @@ use Illuminate\Database\Query\Builder;
 use Pushery\VisualFeedback\Attachments\EmptyDirectoryPruner;
 use Pushery\VisualFeedback\Channels\Webhook\WebhooksPlatform;
 use Pushery\VisualFeedback\Console\Concerns\ResolvesReportStorage;
+use Pushery\VisualFeedback\Privacy\AddressSpellings;
 use Pushery\VisualFeedback\Privacy\ErasedReporters;
+use Pushery\VisualFeedback\Support\ReadsSwitches;
 use Pushery\VisualFeedback\Support\TableLookup;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Formatter\OutputFormatter;
@@ -40,9 +42,11 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
  * the payload for the platform's own retention. Erasing those is the host's responsibility.
  *
  * Every report is stored under its address in lower case: the database channel folds it with
- * `mb_strtolower()` as it writes. The command asks for the address as requested and in lower
- * case, both on the `reporter_email` index, so a request in any case reaches every report stored
- * that way, on every engine. A report stored before the channel folded addresses keeps the
+ * `mb_strtolower()` as it writes. A domain such as `bücher.de` is also written
+ * `xn--bcher-kva.de`, and a report keeps the spelling it arrived with. The command asks for the
+ * address as requested and in every spelling of it (AddressSpellings), all on the
+ * `reporter_email` index, so a request in any case and with either spelling reaches every report
+ * stored that way, on every engine. A report stored before the channel folded addresses keeps the
  * spelling it was submitted with until the published migration that folds the column has run.
  * Until then that spelling reaches it, and on PostgreSQL and SQLite only that spelling, while
  * MySQL's default `utf8mb4` collations ignore case anyway.
@@ -50,8 +54,9 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
  * The same MySQL collations also ignore accents, character width and letters spelled out, so the
  * query alone takes `josé@example.com` for `jose@example.com` and `straße@example.com` for
  * `strasse@example.com`: other people's mailboxes. A row the query returns is erased only when
- * its address equals the requested one up to case (sameAddress()), so on every engine the answer
- * is negative rather than falsely positive, and no report of another address is erased.
+ * its address names the requested mailbox, equal up to case and to the spelling of the domain
+ * (sameAddress()), so on every engine the answer is negative rather than falsely positive, and no
+ * report of another mailbox is erased.
  *
  * The fold happens in PHP on both sides, never in a `lower()` wrapper in this query: that drops
  * the index, and SQL `lower()` and PHP `mb_strtolower()` do not agree on non-ASCII local parts.
@@ -59,10 +64,11 @@ use Symfony\Component\Console\Formatter\OutputFormatter;
 #[AsCommand(name: 'visual-feedback:forget')]
 final class ForgetReporter extends Command
 {
+    use ReadsSwitches;
     use ResolvesReportStorage;
 
     protected $signature = 'visual-feedback:forget
-        {email? : The reporter email address to erase, in any case. A report stored before addresses were folded is reached only by its submitted spelling, on PostgreSQL and SQLite, until the fold migration has run}
+        {email? : The reporter email address to erase, in any case and with its domain in either spelling. A report stored before addresses were folded is reached only by its submitted spelling, on PostgreSQL and SQLite, until the fold migration has run}
         {--guests-only : With an email, erase only the reports sent as a guest under it, and keep the signed-in reports of any account that used the same address}
         {--reporter= : Instead of an email, erase every report of the signed-in reporter with this id, under any address it used}
         {--guest-email= : With --reporter, also erase the reports sent as a guest under this address}';
@@ -193,7 +199,7 @@ final class ForgetReporter extends Command
     }
 
     /**
-     * Whether a stored address is the requested one, regardless of case and of nothing else.
+     * Whether a stored address names the requested mailbox: equal up to case and to the spelling of the domain.
      *
      * The query has already matched with the column's collation. Where that collation ignores
      * case, a row in another case is the same address; where it also ignores accents, width or
@@ -203,7 +209,7 @@ final class ForgetReporter extends Command
      */
     private function sameAddress(mixed $stored, string $requested): bool
     {
-        return is_string($stored) && mb_strtolower($stored) === mb_strtolower($requested);
+        return is_string($stored) && AddressSpellings::sameMailbox($stored, $requested);
     }
 
     /**
@@ -227,14 +233,14 @@ final class ForgetReporter extends Command
     }
 
     /**
-     * The address as requested and in lower case, the form every report is stored under. A report stored before the
-     * database channel folded addresses keeps its submitted spelling until the fold migration has run, so the query
-     * asks for both.
+     * The address as requested, and every spelling of it in lower case, the form every report is stored under. A report
+     * stored before the database channel folded addresses keeps its submitted spelling until the fold migration has
+     * run, so the query asks for the request as given as well.
      *
      * @return non-empty-list<string>
      */
     private static function spellings(string $address): array
     {
-        return array_values(array_unique([$address, mb_strtolower(trim($address))]));
+        return array_values(array_unique([$address, ...AddressSpellings::of($address)]));
     }
 }

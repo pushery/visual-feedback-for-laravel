@@ -68,20 +68,13 @@
 
 @unless ($submitted)
     {{-- `novalidate` is the plain tree's twin, and it is what makes every rejection in this
-         form the package's own. Two things would otherwise be answered by the browser, in the
-         browser's language rather than in the reporter's:
+         form the package's own. The message field, the privacy checkbox and every field the
+         application requires carry `required`, and without the attribute the browser would answer
+         an empty one itself, in the browser's language rather than in the reporter's.
 
-           - the guest email field is a native type="email" (WireKit emits `type` in both of
-             input.blade.php's render branches), so a mistyped address is caught natively;
-           - the message field and the privacy checkbox carry `required`, so an empty one is
-             too.
-
-         Either way there is no submit event, so no `wire:submit` and no
+         It would then send no submit event, so no `wire:submit` and no
          `x-on:submit.capture` — the reporter never reaches the package's own seven-locale
-         line, and `failedField` never points focus at the control.
-
-         Both trees carry `required` on these two controls, so an empty field is part of this
-         too, not only a mistyped address. --}}
+         line, and `failedField` never points focus at the control. --}}
     {{-- A region of the kit's unsaved tracker that asks before the page is left with a typed report. Only a send that
          comes back without a validation error counts as saved: the screenshot and the attachments send requests of
          their own while the report is written, and those must not count the typed fields as saved. --}}
@@ -145,9 +138,11 @@
                     wire:model="guestName" autocomplete="name" />
             @endif
             @if ($showEmail)
+                {{-- A text field, not type="email": Chrome and Edge rewrite a domain such as bücher.de to xn--bcher-kva.de
+                     as they send that one, and the address is to arrive as it was typed. --}}
                 <x-wirekit::input
                     id="visual-feedback-email" :error="$vfInvalidField === 'email' ? ($failedMessage ?? __('visual-feedback::messages.widget.error')) : null"
-                    type="email"
+                    type="text" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false"
                     :label="$fieldLabels['email']" :help="$fieldHelp['email']"
                     :required="in_array('email', $requiredFields, true)"
                     wire:model="guestEmail" autocomplete="email" />

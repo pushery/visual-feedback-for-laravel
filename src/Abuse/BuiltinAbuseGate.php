@@ -179,7 +179,7 @@ final readonly class BuiltinAbuseGate implements AbuseGate
         $max = $attempt->reporter->isGuest ? $this->settings->guestRateLimit() : $this->settings->rateLimit();
 
         try {
-            $hits = $this->limiter->hit($this->rateLimitKey($attempt), self::DECAY_SECONDS);
+            $hits = $this->limiter->increment($this->rateLimitKey($attempt), self::DECAY_SECONDS);
         } catch (Throwable $exception) {
             $this->logger->warning('visual-feedback: builtin rate limiter errored', [
                 'exception' => $exception::class,
@@ -229,7 +229,7 @@ final readonly class BuiltinAbuseGate implements AbuseGate
         }
 
         try {
-            $hits = $this->limiter->hit(self::GLOBAL_KEY, self::DECAY_SECONDS);
+            $hits = $this->limiter->increment(self::GLOBAL_KEY, self::DECAY_SECONDS);
         } catch (Throwable $exception) {
             $this->logger->warning('visual-feedback: builtin rate limiter errored', [
                 'exception' => $exception::class,
@@ -284,7 +284,7 @@ final readonly class BuiltinAbuseGate implements AbuseGate
         $key = $this->widgetPotKey($attempt);
 
         try {
-            $hits = $this->limiter->hit($key, self::DECAY_SECONDS);
+            $hits = $this->limiter->increment($key, self::DECAY_SECONDS);
         } catch (Throwable $exception) {
             $this->logger->warning('visual-feedback: builtin rate limiter errored', [
                 'exception' => $exception::class,
